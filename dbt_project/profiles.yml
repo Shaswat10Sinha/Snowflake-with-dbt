@@ -1,0 +1,45 @@
+# One profile, three targets = the same code deployed to three environments.
+# Nothing secret lives in this file: account/user/key path come from environment variables,
+# so it is safe to commit (and Bitbucket Pipelines injects the same variables in CI).
+#
+#   dbt build --target dev     (default - your sandbox)
+#   dbt build --target qa
+#   dbt build --target prod
+#
+# Auth is KEY-PAIR (Snowflake retired single-factor password sign-in in 2026).
+
+compliance_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"          # e.g. abcdefg-xy12345  (orgname-accountname)
+      user: "{{ env_var('SNOWFLAKE_USER') }}"                # DBT_USER
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: DBT_ROLE
+      warehouse: COMPLIANCE_WH
+      database: COMPLIANCE_DEV
+      schema: SILVER            # fallback only; every model sets its own schema (see generate_schema_name)
+      threads: 4
+
+    qa:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: DBT_ROLE
+      warehouse: COMPLIANCE_WH
+      database: COMPLIANCE_QA
+      schema: SILVER
+      threads: 4
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: DBT_ROLE
+      warehouse: COMPLIANCE_WH
+      database: COMPLIANCE_PROD
+      schema: SILVER
+      threads: 4

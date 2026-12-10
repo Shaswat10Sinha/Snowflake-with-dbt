@@ -1,0 +1,99 @@
+version: 2
+
+# Gold = what the business trusts. Tests here guard the grain of every table and the
+# business rules (rates between 0 and 1, counts that add up) before Tableau ever sees the data.
+models:
+  - name: dim_date
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_control
+    description: "One row per control."
+    columns:
+      - name: control_id
+        data_tests: [unique, not_null]
+
+  - name: dim_employee
+    description: "One row per employee, with manager name and tenure."
+    columns:
+      - name: employee_id
+        data_tests: [unique, not_null]
+
+  - name: fct_control_tests
+    description: "Grain: one row per control test execution."
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "not (is_pass and is_fail)"
+    columns:
+      - name: test_id
+        data_tests: [unique, not_null]
+      - name: control_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_control')
+                field: control_id
+
+  - name: fct_issues
+    description: "Grain: one row per issue, with aging and SLA metrics."
+    columns:
+      - name: issue_id
+        data_tests: [unique, not_null]
+      - name: aging_bucket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Closed", "0-30 days", "31-60 days", "61-90 days", "90+ days"]
+
+  - name: fct_training
+    description: "Grain: employee + course + year."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [employee_id, course_name, training_year]
+
+  - name: rpt_control_effectiveness_monthly
+    description: "Tableau source #1 - monthly control test results by framework / risk / dept / region."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              [test_month, framework, risk_level, owner_department, region]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "tests_passed + tests_failed + tests_passed_with_exceptions = tests_executed"
+    columns:
+      - name: pass_rate
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: rpt_issue_register
+    description: "Tableau source #2 - one row per issue with aging and overdue flags."
+    columns:
+      - name: issue_id
+        data_tests: [unique, not_null]
+
+  - name: rpt_training_compliance
+    description: "Tableau source #3 - training completion by department / course / year."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [department, course_name, training_year]
+    columns:
+      - name: completion_rate
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: rpt_control_health
+    description: "Tableau source #4 - one row per control: trailing-12-month pass rate and issue backlog."
+    columns:
+      - name: control_id
+        data_tests: [unique, not_null]

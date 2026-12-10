@@ -1,0 +1,34 @@
+name: compliance_analytics
+version: "1.0.0"
+config-version: 2
+profile: compliance_analytics
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Fixed "today" so the lab data (which ends Oct 2026) gives stable overdue/aging numbers.
+  # In a real project you would use current_date() instead.
+  as_of_date: "2026-11-01"
+
+models:
+  compliance_analytics:
+    silver:
+      +schema: silver          # -> <DATABASE>.SILVER   (cleaned, conformed, one row per business key)
+      +materialized: view
+    gold:
+      +schema: gold            # -> <DATABASE>.GOLD     (dimensions, facts, report-ready marts)
+      +materialized: table
+
+seeds:
+  compliance_analytics:
+    +schema: reference         # -> <DATABASE>.REFERENCE (small lookup tables kept in git)
+    value_mapping:
+      +column_types:
+        domain: varchar
+        raw_value: varchar
+        standard_value: varchar

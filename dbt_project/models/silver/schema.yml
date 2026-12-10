@@ -1,0 +1,127 @@
+version: 2
+
+# Silver = cleaned + conformed. Tests here prove the cleaning worked:
+# unique keys, no unmapped spellings, valid foreign keys.
+models:
+  - name: stg_controls
+    description: "Cleaned control library. One row per control."
+    columns:
+      - name: control_id
+        data_tests: [unique, not_null]
+      - name: framework
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["SOX", "ISO 27001", "SOC 2", "GDPR", "PCI DSS"]
+      - name: owner_department
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Finance", "IT", "HR", "Legal", "Operations", "Procurement", "Security", "Customer Support"]
+      - name: risk_level
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+      - name: test_frequency
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["MONTHLY", "QUARTERLY", "ANNUALLY"]
+      - name: is_active
+        data_tests: [not_null]
+
+  - name: stg_employees
+    description: "Latest version of each employee. One row per employee."
+    columns:
+      - name: employee_id
+        data_tests: [unique, not_null]
+      - name: department
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Finance", "IT", "HR", "Legal", "Operations", "Procurement", "Security", "Customer Support"]
+      - name: employment_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["ACTIVE", "TERMINATED", "ON_LEAVE"]
+      - name: hire_date
+        data_tests: [not_null]
+
+  - name: stg_control_tests
+    description: "Deduplicated control test executions with standardised result / region / dates."
+    columns:
+      - name: test_id
+        data_tests: [unique, not_null]
+      - name: control_id
+        description: "Foreign key to stg_controls. Orphans exist in the raw data on purpose."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_controls')
+                field: control_id
+              config:
+                severity: warn      # warn, don't fail: we KNOW 3 orphans exist; gold drops them
+      - name: test_date
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: region
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["North America", "EMEA", "APAC", "LATAM"]
+      - name: test_result
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["PASS", "FAIL", "PASS_WITH_EXCEPTIONS", "NOT_TESTED", "UNKNOWN"]
+
+  - name: stg_issues
+    description: "Deduplicated issues with parsed dates and data-quality flags."
+    columns:
+      - name: issue_id
+        data_tests: [unique, not_null]
+      - name: test_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_control_tests')
+                field: test_id
+      - name: severity
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["OPEN", "IN_PROGRESS", "CLOSED"]
+      - name: opened_date
+        data_tests: [not_null]
+
+  - name: stg_training_completions
+    description: "One row per employee + course + year."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [employee_id, course_name, training_year]
+    columns:
+      - name: employee_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_employees')
+                field: employee_id
+              config:
+                severity: warn      # 1 orphan employee (E9999) exists on purpose
+      - name: course_name
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Ethics Fundamentals", "Anti-Bribery Training", "Data Privacy Essentials", "Security Awareness"]

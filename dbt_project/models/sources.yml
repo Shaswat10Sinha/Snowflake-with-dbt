@@ -1,0 +1,32 @@
+version: 2
+
+# Sources = "tables dbt did NOT build". Declaring them gives us {{ source() }} (lineage + one place to
+# change a database/schema name) and lets us test the raw data before we trust it.
+sources:
+  - name: compliance_raw
+    description: "Raw CSV files landed 1:1 into Snowflake. Everything is VARCHAR on purpose (bronze layer)."
+    database: COMPLIANCE_RAW
+    schema: RAW
+    tables:
+      - name: controls
+        description: "Control library - one row per control (messy casing / spellings)."
+        columns:
+          - name: control_id
+            data_tests: [not_null]
+      - name: employees
+        description: "HR extract. Contains duplicate rows and newer versions of the same employee."
+        columns:
+          - name: employee_id
+            data_tests: [not_null]
+      - name: control_tests
+        description: "Control test executions. Mixed date formats, duplicates, orphan control ids."
+        columns:
+          - name: test_id
+            data_tests: [not_null]
+      - name: issues
+        description: "Findings raised from failed / partial tests."
+        columns:
+          - name: issue_id
+            data_tests: [not_null]
+      - name: training_completions
+        description: "Compliance training assignments and completions."

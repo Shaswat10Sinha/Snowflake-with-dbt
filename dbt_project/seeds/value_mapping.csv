@@ -1,0 +1,72 @@
+domain,raw_value,standard_value
+department,finance,Finance
+department,fin,Finance
+department,finance dept,Finance
+department,it,IT
+department,information technology,IT
+department,i.t.,IT
+department,hr,HR
+department,human resources,HR
+department,legal,Legal
+department,operations,Operations
+department,ops,Operations
+department,procurement,Procurement
+department,purchasing,Procurement
+department,security,Security
+department,infosec,Security
+department,information security,Security
+department,customer support,Customer Support
+department,support,Customer Support
+department,cust support,Customer Support
+region,north america,North America
+region,na,North America
+region,n. america,North America
+region,emea,EMEA
+region,europe,EMEA
+region,apac,APAC
+region,asia pacific,APAC
+region,latam,LATAM
+region,latin america,LATAM
+test_result,pass,PASS
+test_result,passed,PASS
+test_result,p,PASS
+test_result,fail,FAIL
+test_result,failed,FAIL
+test_result,f,FAIL
+test_result,partial,PASS_WITH_EXCEPTIONS
+test_result,pass w/ exceptions,PASS_WITH_EXCEPTIONS
+test_result,pass with exceptions,PASS_WITH_EXCEPTIONS
+test_result,n/a,NOT_TESTED
+test_result,not tested,NOT_TESTED
+issue_status,open,OPEN
+issue_status,new,OPEN
+issue_status,in progress,IN_PROGRESS
+issue_status,in-progress,IN_PROGRESS
+issue_status,wip,IN_PROGRESS
+issue_status,closed,CLOSED
+issue_status,resolved,CLOSED
+issue_status,done,CLOSED
+level,low,LOW
+level,l,LOW
+level,medium,MEDIUM
+level,med,MEDIUM
+level,m,MEDIUM
+level,high,HIGH
+level,h,HIGH
+level,critical,CRITICAL
+level,crit,CRITICAL
+framework,sox,SOX
+framework,iso 27001,ISO 27001
+framework,iso27001,ISO 27001
+framework,soc 2,SOC 2
+framework,soc2,SOC 2
+framework,gdpr,GDPR
+framework,pci dss,PCI DSS
+framework,pci-dss,PCI DSS
+frequency,monthly,MONTHLY
+frequency,quarterly,QUARTERLY
+frequency,qtrly,QUARTERLY
+frequency,annually,ANNUALLY
+frequency,annual,ANNUALLY
+frequency,yearly,ANNUALLY
+issue_status,overdue,OPEN

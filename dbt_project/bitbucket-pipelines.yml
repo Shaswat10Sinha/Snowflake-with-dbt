@@ -1,0 +1,70 @@
+# Bitbucket Pipelines - CI/CD for dbt on Snowflake
+#
+#   Pull request            -> build + test in DEV           (is my change safe?)
+#   Merge to  develop       -> deploy to QA                  (automatic)
+#   Merge to  main          -> deploy to PROD                (manual approval button)
+#
+# One-time setup in Bitbucket:
+#   1. Repository settings > Pipelines > Settings > Enable Pipelines
+#   2. Repository settings > Deployments: create environments named  qa  and  production
+#   3. Repository settings > Repository variables (tick "Secured" for the key):
+#        SNOWFLAKE_ACCOUNT          e.g. abcdefg-xy12345
+#        SNOWFLAKE_USER             DBT_USER
+#        SNOWFLAKE_PRIVATE_KEY_B64  output of:  base64 -w0 rsa_key.p8      (macOS: base64 -i rsa_key.p8)
+#
+# The private key never lives in git: it is stored as a secured variable and written to a
+# temp file inside the throw-away build container only for the duration of the run.
+
+image: python:3.11-slim
+
+definitions:
+  caches:
+    pip: ~/.cache/pip
+
+pipelines:
+
+  pull-requests:
+    "**":
+      - step:
+          name: "CI - build and test in DEV"
+          caches: [pip]
+          script:
+            - pip install -r requirements.txt
+            - echo "$SNOWFLAKE_PRIVATE_KEY_B64" | base64 -d > /tmp/rsa_key.p8
+            - chmod 600 /tmp/rsa_key.p8
+            - export SNOWFLAKE_PRIVATE_KEY_PATH=/tmp/rsa_key.p8
+            - dbt deps
+            - dbt build --target dev          # seeds + models + tests in dependency order; any failure fails the PR
+
+  branches:
+
+    develop:
+      - step:
+          name: "Deploy to QA"
+          deployment: qa
+          caches: [pip]
+          script:
+            - pip install -r requirements.txt
+            - echo "$SNOWFLAKE_PRIVATE_KEY_B64" | base64 -d > /tmp/rsa_key.p8
+            - chmod 600 /tmp/rsa_key.p8
+            - export SNOWFLAKE_PRIVATE_KEY_PATH=/tmp/rsa_key.p8
+            - dbt deps
+            - dbt build --target qa
+
+    main:
+      - step:
+          name: "Deploy to PROD"
+          deployment: production
+          trigger: manual                    # a human clicks "Run" after checking QA
+          caches: [pip]
+          script:
+            - pip install -r requirements.txt
+            - echo "$SNOWFLAKE_PRIVATE_KEY_B64" | base64 -d > /tmp/rsa_key.p8
+            - chmod 600 /tmp/rsa_key.p8
+            - export SNOWFLAKE_PRIVATE_KEY_PATH=/tmp/rsa_key.p8
+            - dbt deps
+            - dbt build --target prod
+            - dbt docs generate --target prod
+          artifacts:
+            - target/catalog.json
+            - target/manifest.json
